@@ -50,9 +50,9 @@ Dans la configuration du port sériel il faut configurer un délais de 200msec e
 
 # Utilisation de la mémoire
  
- **0000.00AF**  moniteur [xkey](xkeyMon.asm)
- **1C00.1D3F**  programme [hex_loader](hex_loader.asm)
- **1E00.1FFF**  programme [termite](termite.asm)
- **8000.FFFF**  RAM 
+ * **0000.00AF**  moniteur [xkey](xkeyMon.asm)
+ * **1C00.1D3F**  programme [hex_loader](hex_loader.asm)
+ * **1E00.1FFF**  programme [termite](termite.asm)
+ * **8000.FFFF**  RAM 
  
   
