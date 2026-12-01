@@ -1,5 +1,4 @@
-; wozmon pour COSMAC elf+  
-; version 1.1
+; wozmon pour COSMAC elf+
 ; Ce programme reprend les fonctionnalités 
 ; de la première version du moniteur du Apple I 
 ; Créé par Steve Wozniak 
@@ -65,7 +64,6 @@ PC_COUT 	EQU 5       ; PC routine COUT
 PC_PUTS 	EQU 6       ; PC routine PUTS 
 PC_ECHO 	EQU 7       ; PC routine ECHO 
 PC_PRHEX 	EQU 8       ; PC routine PRHEX 
-PC_EEWAIT   EQU 9       ; PC routine EE_STORE
 XAMADR  	EQU 0AH     ; pointeur adresse début intervalle  
 ENDADR  	EQU 0BH     ; pointeur adresse fin intervalle  
 LAST    	EQU 0CH     ; dernière valeur hexadécimale interprétée
@@ -75,9 +73,8 @@ DCNTR   	EQU 0FH     ; compteur de délais RF.0
 TPTR    	EQU 1       ; pointeur des transactions terminal 
 STKTOP      EQU 0FFFFH  ; stack empty address, réserve  16 octets 
 TIB     	EQU STKTOP-128-16+1  ; tampon de réception des commandes, réserve 128 octets 
-EEWAIT_ADR  EQU 0FF00H  ; routine copiée sous le TIB  
 
-			ORG 1E00H  
+			ORG 8000H  
 
 ;---------------------------------------------------
 ; suppose que le moniteur a été lancé à partir 
@@ -89,9 +86,8 @@ EEWAIT_ADR  EQU 0FF00H  ; routine copiée sous le TIB
 ;---------------------------------------------------
 INIT
 			  SEQ
-			   				    ; il faut garder Q à 1 par défaut.
-			  GHI PC_MAIN 
-			  ADI 1             ; sous-routines dans la page suivante
+			  NOP				; il faut garder Q à 1 par défaut.
+			  LDI HIGH COUT     ; HIGH PC_MAIN 
 			  PHI PC_CIN		; PC de CIN 
 			  PHI PC_COUT		; PC de COUT 
 			  PHI PC_PUTS		; PC de PUTS 
@@ -107,28 +103,7 @@ INIT
 			  PLO  PC_ECHO 
 			  LDI  LOW PRHEX 
 			  PLO  PC_PRHEX
-			  LDI  HIGH EEWAIT_ADR
-			  PHI  PC_EEWAIT
-			  PHI  ENDADR        ; destination pour la copie 
-			  LDI  LOW EEWAIT 
-			  PLO  PC_EEWAIT
-; copie EEWAIT dans la RAM à EEWAIT_ADR-1 
-			  LDI HIGH EEWAIT 
-			  PHI XAMADR 
-			  LDI LOW EEWAIT-1  
-			  PLO XAMADR 
-			  PLO ENDADR 
-			  LDI  EEWAIT_END-EEWAIT_EXIT  ; nombre d'octets à copier
-			  PLO  DCNTR       
-COPY_EEWAIT			  
-			  LDN  XAMADR 
-			  STR  ENDADR 
-			  INC  XAMADR 
-			  INC  ENDADR 
-			  DEC  DCNTR 
-			  GLO  DCNTR  
-			  BNZ  COPY_EEWAIT 
-			  LDI  0  
+			  LDI  0 
 			  PHI  XAMADR       ; initialise ce pointeur 
 			  PLO  XAMADR       ; à l'adresse 0x0000
 			   
@@ -282,23 +257,32 @@ STORE
 			GLO LAST
 			STR ENDADR
 			STR SP 
-			SEP PC_EEWAIT 
+EE_WAIT			       ; écrire dans l'EEPROM prend minimum 1msec
+			LDN ENDADR 
+			XOR 
+			BNZ EE_WAIT 
 			INC ENDADR 
 			BR  NEXTITEM
 RUN						 ; copy XAMADR dans R0
-			GHI  ENDADR 
+			GHI  PC_MAIN  
 			PHI  0 
+			LDI  LOW CALL 
+			PLO  0 
+			SEP  0  
+CALL
+			GHI  ENDADR 
+			PHI  3 
 			GLO  ENDADR 
-			PLO  0
-			SEP  0        ; exécutre programme à cette adresse.
+			PLO  3
+			SEP  3        ; exécutre programme à cette adresse.
 XAM_BLOCK                 ; examine un block mémoire 
 			GHI LAST 
 			PHI ENDADR 
 			GLO LAST 
 			PLO ENDADR  
-			LBR  PRDATA
+			BR  PRDATA
 NXTPRNT                  
-			LBNZ  PRDATA   ; si D<>0 imprime la valeur de LAST&0XFF
+			BNZ  PRDATA   ; si D<>0 imprime la valeur de LAST&0XFF
 			LDI  CR       ; si D=0 imprime la valeur de XAMADR 
 			SEP PC_ECHO 
 			GHI  XAMADR 
@@ -328,26 +312,12 @@ MOD16CHK                  ; nouvelle ligne à tous les 16 octets
 		    LBNZ PRDATA 
 		    LDI 0 
 		    LBR NXTPRNT
-
-;------------------------------------
-; la routine STORE doit-être 
-; copiée en RAM pour pouvoir modifier 
-; L'EEPROM 
-;-----------------------------------
-EEWAIT_EXIT
-		    SEP PC_MAIN  
-EEWAIT			       ; écrire dans l'EEPROM prend minimum 1msec
-			LDN ENDADR 
-			XOR 
-			BNZ EEWAIT 
-			BR  EEWAIT_EXIT
-EEWAIT_END
 		     
 ;--------------------------------------
 ; sous-routines 
 ;---------------------------------------
 			
-			ORG 1F30H 
+			ORG 8130H 
 			
 ;---------------------------------------
 ; PRHEX 
@@ -529,6 +499,7 @@ PUTS
               BR  PUTS      ; boucle pour le prochain carractère.
 
 SIGN
+			BYTE 01BH, 'c' 
 			TEXT "COSMAC elf+ monitor, V1.0"
 			BYTE CR,0
 

@@ -11,27 +11,27 @@
 
 ; suppose que elf+Mon a initialisé R2 à FFFF 
 
-.ORG 0x8000
+		ORG 8200h 
 
-DISPLAY EQU 4
+DISPLAY    EQU 4
 PC_MAIN    EQU 3
 PC_CIN     EQU 8
 PC_COUT    EQU 9 
 PC_PUTS    EQU 8 
 
-INIT:
+INIT
 			 SEQ            ; Q doit-être à 1
 			 GHI 3 
 			 PHI 8          ; adresse CIN>>8
 			 PHI 9          ; adresse COUT>>8
-			 LDI PUTS&0xFF   ; adresse CIN&FF 
+			 LDI LOW CIN   ; adresse CIN&FF 
 			 PLO 8 
-			 LDI COUT&0xFF  ; adresse COUT&FF 	
+			 LDI LOW COUT  ; adresse COUT&FF 	
 			 PLO 9
 
-MAIN: 
+MAIN 
 			 SEP PC_CIN     ; appel CIN 
-			 GHI 0xE        ; dépose le caractère dans RE.1
+			 GHI 0EH        ; dépose le caractère dans RE.1
 			 STR 2          ; M(RX)=D 
 			 OUT DISPLAY    ; affiche le code ASCII
 			 DEC 2          ; réajuste R2  
@@ -39,37 +39,37 @@ MAIN:
 			 BR MAIN        ; boucle 
 			
 
-CIN_EXIT:
+CIN_EXIT
 			 SEP PC_MAIN     ; retour au programme principal  
-CIN:
+CIN
              BN2 CIN        ; attend le START bit  
              LDI 09         ; initialise le compteur de bits  
-             PLO 0xE        ; RE.0 décompte les bits reçus
+             PLO 0EH        ; RE.0 décompte les bits reçus
              LDI 00         ; initialise caractère reçu.
-             PHI 0xE        ; RE.1= C  
-BLOOP:                      ; bit loop 
+             PHI 0EH        ; RE.1= C  
+BLOOP                      ; bit loop 
              LDI 5          ; NN=(52-22)/6 
-             PLO 0xF        ; RF compteur de délais 
-DLY00:                      ; boucle délais de bit
-             DEC 0XF 
-             GLO 0xF
+             PLO 0FH        ; RF compteur de délais 
+DLY00                      ; boucle délais de bit
+             DEC 0FH 
+             GLO 0FH
              BNZ DLY00   
-             GHI 0xE        ; D=C
+             GHI 0EH        ; D=C
              SHR            ; décale C à droite 
              B2  DLY02      ; si ~EF2=1 va à DLY02, bit 7 reste à 0  
-             ORI 0x80       ; met bit 7 à 1  
+             ORI 80H       ; met bit 7 à 1  
              BR  DLY02      ; ajustement pour délais
-DLY02:
-             PHI 0xE        ; sauvegarde C dans RF.1
-             DEC 0xE  
-             GLO 0xE        ; si non nul  
+DLY02
+             PHI 0EH        ; sauvegarde C dans RF.1
+             DEC 0EH  
+             GLO 0EH        ; si non nul  
              BNZ BLOOP      ;reçoit bit suivant
-STOP:                       ; attend stop bit 
+STOP                       ; attend stop bit 
              LDI 05 
-             PLO 0xF        ; délais STOP bit  
-SLOOP:      
-             DEC 0xF        ; décrémente RF 
-             GLO 0xF        ; si non nul 
+             PLO 0FH        ; délais STOP bit  
+SLOOP      
+             DEC 0FH        ; décrémente RF 
+             GLO 0FH        ; si non nul 
              BNZ SLOOP      ; boucle 
 			 BR CIN_EXIT    ; 
 			 
@@ -81,45 +81,47 @@ SLOOP:
 ; paramètre:
 ;   caractère à envoyé dans RE.1 
 ;--------------------------------
-COUT_EXIT:		
+COUT_EXIT		
               SEP  PC_MAIN  ; retour au programme principal  
-COUT:  					    ; 
+COUT  					    ; 
                             ; Envoie d'un caractère ASCII sur Q 
 							; RE.1 contient le caractère à envoyer.
 							; RE.0 compteur de bits 
               LDI 9         ; bits count incluant start bit 
-              PLO 0xE       ; dans RE.0
-              GHI 0xE 
+              PLO 0EH       ; dans RE.0
+              GHI 0EH 
               SHL 
-              PHI 0xE
-BIT_LOOP:
-              GHI 0xE       ; D=caractère 
+              PHI 0EH
+BIT_LOOP
+              GHI 0EH       ; D=caractère 
               SHRC          ; bit 0 dans DF, DF dans bit 7  
-              PHI 0xE       ; RE.1=C>>1
+              PHI 0EH       ; RE.1=C>>1
               BNF NUL       ; bit à zéro 
               SEQ           ; bit==1
               BR B_DLY  
-NUL:                        ; bit==0
+NUL                        ; bit==0
               REQ
               BR B_DLY      ; burn 2 more T 
-B_DLY: 
+B_DLY 
               LDI 5         ; N=(52-22)/6 
-              PLO 0xF       ; 
-BIT_DLY:                    ; boucle durée de bit 
-              DEC 0xF        
-              GLO 0xF 
+              PLO 0FH       ; 
+BIT_DLY                    ; boucle durée de bit 
+              DEC 0FH        
+              GLO 0FH 
               BNZ BIT_DLY 
-              DEC 0xE       ; décrément le compteur de bits 
-              GLO 0xE       ; RE.1=D
+              DEC 0EH       ; décrément le compteur de bits 
+              GLO 0EH       ; RE.1=D
               BNZ BIT_LOOP  ; pas terminé l'envoie 
-              GLO 0xE       ; délais supplémentaire 
-              GLO 0xE       ; pour le dernier bit 4T
+              GLO 0EH       ; délais supplémentaire 
+              GLO 0EH       ; pour le dernier bit 4T
               LDI 5         ; délais N=(52-22)/6 
-              PLO 0xF       ; sont pour le timing 
+              PLO 0FH       ; sont pour le timing 
               SEQ           ;  STOP bit
-STP_DLY:                      ; délais du stop BIT 
-			  DEC 0xF
-			  GLO 0xF
+STP_DLY                      ; délais du stop BIT 
+			  DEC 0FH
+			  GLO 0FH
 			  BNZ STP_DLY  	
               BR COUT_EXIT  ; terminé.  
 
+		END 
+		

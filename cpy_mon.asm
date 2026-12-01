@@ -7,18 +7,17 @@
 
 ; copie les sous-routine de 0x8130 vers 0x1F30
 	ORG 8400H 
-		
+		REQ	
 	    LDI 80H 
         PHI 4
         LDI 00H
         PLO 4
         PLO 5
+        PLO 15
         LDI 1EH
         PHI 5 
-        LDI 10H   
-        PLO 0Fh
-        LDI 1 
-        PHI 0FH 
+        LDI 2 
+        PHI 15 
 LOOP
 		LDA 4
         STR 5
@@ -28,13 +27,12 @@ LP02
         XOR 
         BNZ LP02 	         
 		INC 5 
-		DEC 0FH 
-		GLO 0FH
+		DEC 15 
+		GLO 15
 		STR 2 
-		GHI 0FH 
+		GHI 15 
 		OR  
 		BNZ LOOP
-		REQ
 		SEQ
 		IDL 
  
