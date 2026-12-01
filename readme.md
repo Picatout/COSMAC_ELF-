@@ -32,3 +32,27 @@ Pour l'assemblage des programmes j'utilise [A18](https://github.com/carangil/A18
 ## Vidéos 
 
 J'ai créé une liste de lecture de [vidéos](https://www.youtube.com/playlist?list=PLE1bJN-R7BZ8) sur Youtube 
+
+## mise à jour 
+
+### 2026-11-30
+
+Le Moniteur [termite.asm](termite.asm) est intgégré dans l'EEPROM ainsi que le programme [hex_loader.asm](hex_loader.asm).
+
+* Au démarrage si les toggles switches sont à zéro c'est le **moniteur termite** qui s'exécute. L'émulateur de terminal doit-être configuré à 9600 BAUD, 8 BITS, 1 STOP et pas de contrôle de flux.
+* Si les toggles switches affichent une valeur différente de zéro c'est le **moniteur xkey** qui s'exécute.
+* Le programme [hex_loader](hex_loader.asm) permet de charger en mémoire RAM un fichier au format Intel HEX tel que généré par l'assembleur a18. Ce programme doit-être lancé à partir du moniteur termite avec la commande
+```
+1E00G
+```
+Dans la configuration du port sériel il faut configurer un délais de 200msec entre l'envoie de chaque ligne.
+![configuration GTK term](docs/config_GTKterm.png)
+
+# Utilisation de la mémoire
+ 
+ **0000.00AF**  moniteur [xkey](xkeyMon.asm)
+ **1C00.1D3F**  programme [hex_loader](hex_loader.asm)
+ **1E00.1FFF**  programme [termite](termite.asm)
+ **8000.FFFF**  RAM 
+ 
+  
