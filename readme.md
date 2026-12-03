@@ -47,8 +47,6 @@ Le Moniteur [termite.asm](termite.asm) est intgégré dans l'EEPROM ainsi que le
 ```
 1E00G
 ```
-Dans la configuration du port sériel il faut configurer un délais de 200msec entre l'envoie de chaque ligne.
-![configuration GTK term](docs/config_GTKterm.png)
 
 # Utilisation de la mémoire
  
@@ -70,4 +68,5 @@ La swtich **MP** doit-être à **OFF** pour que l'opération réussisse.  Attent
 
 ## NOTE 
 La configuration du port sérielle dans GTKTerm doit-être modifiée. Le délais interligne n'est plus utilisé, il est remplacé par un caractère de contrôle.
-![config GTKTerm](docs/config_GTKTerm.png)
+
+![configuration GTK term](docs/config_GTKterm.png)
