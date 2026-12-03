@@ -25,6 +25,8 @@ Le **elf+**  est différent de l'original au niveau de la mémoire. Alors que l'
 
 ![elf+ carte d'extention](docs/elf+%20xboard.png)
 
+![prototype](docs/prototype.png)
+
 ## Assembleur utilisé 
 
 Pour l'assemblage des programmes j'utilise [A18](https://github.com/carangil/A18). Mais il y a aussi  l'assembleur [WEB ASM80](https://beta.asm80.com/asm/1802)
@@ -55,4 +57,17 @@ Dans la configuration du port sériel il faut configurer un délais de 200msec e
  * **1E00.1FFF**  programme [termite](termite.asm)
  * **8000.FFFF**  RAM 
  
-  
+### 2026-12-03
+
+Ajout du programme [self_eeprog](self_eeprog.asm) pour permettre la programmation de l'EEPROM sans l'enlever du circuit. La procédure est la suivante.
+
+1. Partir de termite lancé hex_loader. qui est à l'adresse 0x1C00 
+2. Avec hex_loader charger self_eeprog. Celui-ci ce charge à l'adresse 0x8000. Ce programme ne peut foncionner à partir de l'EEPROM, son exécution 
+doit-être complètement à partir de la RAM pour ne pas affecter la programmation.  
+3. Utiliser Send RAW file de GTKTerm pour programmer l'EEPROM avec le programme désiré. 
+
+La swtich **MP** doit-être à **OFF** pour que l'opération réussisse.  Attention de ne pas écraser un des 3 programmes déjà installé dans l'EEPROM. 
+
+## NOTE 
+La configuration du port sérielle dans GTKTerm doit-être modifiée. Le délais interligne n'est plus utilisé, il est remplacé par un caractère de contrôle.
+![config GTKTerm](docs/config_GTKTerm.png)
