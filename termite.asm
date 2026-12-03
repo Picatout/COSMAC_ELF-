@@ -74,7 +74,7 @@ TPTR    	EQU 1       ; pointeur des transactions terminal
 STKTOP      EQU 0FFFFH  ; stack empty address, réserve  16 octets 
 TIB     	EQU STKTOP-128-16+1  ; tampon de réception des commandes, réserve 128 octets 
 
-			ORG 8000H  
+			ORG 1E00H  
 
 ;---------------------------------------------------
 ; suppose que le moniteur a été lancé à partir 
@@ -317,7 +317,7 @@ MOD16CHK                  ; nouvelle ligne à tous les 16 octets
 ; sous-routines 
 ;---------------------------------------
 			
-			ORG 8130H 
+			ORG 1F30H 
 			
 ;---------------------------------------
 ; PRHEX 

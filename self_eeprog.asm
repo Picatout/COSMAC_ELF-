@@ -207,7 +207,9 @@ EEPROM                          ; transfert DATA_BUFFER dans l'EEPROM
         GLO BCNTR
         PLO DCNTR
         GLO LDADR 
-        STXD  
+        STXD
+        GHI LDADR 
+        STXD   
 MOV_LOOP
 		LDN  DBUFFER 
 		STR  LDADR 
@@ -230,9 +232,11 @@ EE_DLY							; boucle de délais 12T
 ; vérifie si l'opération a réussie
 		LDI LOW BYTE_BUFFER 
 		PLO DBUFFER 
-		INC SP  
-		LDN SP  
-		PLO LDADR 
+		INC  SP  
+		LDXA  			        ; HIGH LDADR 
+		PHI LDADR
+		LDX  					; LOW LDADR 
+		PLO LDADR  
 		GLO BCNTR 
 		PLO DCNTR 
 EE_CHECK						

@@ -141,7 +141,7 @@
    803c   22            		DEC SP 
    803d   51            		STR TPTR
    803e   fb 1b         		XRI ESC
-   8040   32 e2         		BZ  EXIT
+   8040   32 e6         		BZ  EXIT
    8042   01            		LDN TPTR
    8043   11            		INC TPTR 
    8044   fb 0a         		XRI LF 
@@ -155,7 +155,7 @@
    8050   a1            		PLO TPTR 
    8051   01            		LDN TPTR 
    8052   fb 3a         		XRI COL					; chaque ligne débute par ':' 
-   8054   3a c4         		BNZ BAD_FORMAT          ; sinon mauvais format
+   8054   3a c8         		BNZ BAD_FORMAT          ; sinon mauvais format
    8056   f8 00         		LDI 0 
    8058   73            		STXD                    ; initiale la somme de contrôle sur la pile
    8059   d9            		SEP PC_NXTBYTE          ; nombre d'octets de données
@@ -168,8 +168,8 @@
    8060   be            		PHI BCNTR               ; utilisé dand ECHO_LN 
    8061   32 69         		BZ  DATALN 
    8063   fb 01         		XRI REC_EOF 
-   8065   32 b5         		BZ  EOF   
-   8067   30 cc         		BR NOT_SUPPORTED        ; type d'enregistrement non supporté  
+   8065   32 b9         		BZ  EOF   
+   8067   30 d0         		BR NOT_SUPPORTED        ; type d'enregistrement non supporté  
                   DATALN                          ; ligne de data   
    8069   8e            		GLO BCNTR 
    806a   af            		PLO DCNTR 
@@ -191,7 +191,7 @@
    8072   d9            		SEP  PC_NXTBYTE 
    8073   12            		INC  SP
    8074   02            		LDN  SP 
-   8075   3a c8         		BNZ  BAD_CSUM
+   8075   3a cc         		BNZ  BAD_CSUM
                         
                         ;-----------------------------		
                         ; Programmation de l'EEPROM 
@@ -207,111 +207,115 @@
    807a   8e                    GLO BCNTR
    807b   af                    PLO DCNTR
    807c   8b                    GLO LDADR 
-   807d   73                    STXD  
+   807d   73                    STXD
+   807e   9b                    GHI LDADR 
+   807f   73                    STXD   
                   MOV_LOOP
-   807e   0d            		LDN  DBUFFER 
-   807f   5b            		STR  LDADR 
-   8080   1d            		INC  DBUFFER 
-   8081   1b            		INC  LDADR 
-   8082   2f            		DEC  DCNTR
-   8083   8f            		GLO  DCNTR 
-   8084   3a 7e         		BNZ  MOV_LOOP 
-   8086   f8 01         		LDI  1					; délais=10msec -> .01/2e-6/12=416
-   8088   bf            		PHI  DCNTR 
-   8089   f8 a1         		LDI  0A1H 
-   808b   af            		PLO  DCNTR 
+   8080   0d            		LDN  DBUFFER 
+   8081   5b            		STR  LDADR 
+   8082   1d            		INC  DBUFFER 
+   8083   1b            		INC  LDADR 
+   8084   2f            		DEC  DCNTR
+   8085   8f            		GLO  DCNTR 
+   8086   3a 80         		BNZ  MOV_LOOP 
+   8088   f8 01         		LDI  1					; délais=10msec -> .01/2e-6/12=416
+   808a   bf            		PHI  DCNTR 
+   808b   f8 a1         		LDI  0A1H 
+   808d   af            		PLO  DCNTR 
                   EE_DLY							; boucle de délais 12T
-   808c   2f            		DEC DCNTR 
-   808d   8f            		GLO DCNTR 
-   808e   52            		STR SP  
-   808f   9f            		GHI DCNTR 
-   8090   f1            		OR 
-   8091   3a 8c         		BNZ EE_DLY 
+   808e   2f            		DEC DCNTR 
+   808f   8f            		GLO DCNTR 
+   8090   52            		STR SP  
+   8091   9f            		GHI DCNTR 
+   8092   f1            		OR 
+   8093   3a 8e         		BNZ EE_DLY 
                         ; vérifie si l'opération a réussie
-   8093   f8 40         		LDI LOW BYTE_BUFFER 
-   8095   ad            		PLO DBUFFER 
-   8096   12            		INC SP  
-   8097   02            		LDN SP  
-   8098   ab            		PLO LDADR 
-   8099   8e            		GLO BCNTR 
-   809a   af            		PLO DCNTR 
+   8095   f8 40         		LDI LOW BYTE_BUFFER 
+   8097   ad            		PLO DBUFFER 
+   8098   12            		INC  SP  
+   8099   72            		LDXA  			        ; HIGH LDADR 
+   809a   bb            		PHI LDADR
+   809b   f0            		LDX  					; LOW LDADR 
+   809c   ab            		PLO LDADR  
+   809d   8e            		GLO BCNTR 
+   809e   af            		PLO DCNTR 
                   EE_CHECK						
-   809b   0b            		LDN LDADR 
-   809c   1b            		INC LDADR 
-   809d   52            		STR SP  
-   809e   0d            		LDN DBUFFER 
-   809f   1d            		INC DBUFFER 
-   80a0   f3            		XOR 
-   80a1   3a c0         		BNZ PROG_ERR 
-   80a3   2f            		DEC DCNTR 
-   80a4   3a 9b         		BNZ EE_CHECK 
+   809f   0b            		LDN LDADR 
+   80a0   1b            		INC LDADR 
+   80a1   52            		STR SP  
+   80a2   0d            		LDN DBUFFER 
+   80a3   1d            		INC DBUFFER 
+   80a4   f3            		XOR 
+   80a5   3a c4         		BNZ PROG_ERR 
+   80a7   2f            		DEC DCNTR 
+   80a8   3a 9f         		BNZ EE_CHECK 
                   ECHO_LN							; écho la ligne reçue 
-   80a6   11            		INC TPTR 
-   80a7   f8 0d         		LDI CR   
-   80a9   51            		STR TPTR
    80aa   11            		INC TPTR 
-   80ab   f8 00         		LDI 0  
+   80ab   f8 0d         		LDI CR   
    80ad   51            		STR TPTR
-   80ae   a1            		PLO TPTR
-   80af   79            		MARK 
-   80b0   d6            		SEP PC_PUTS 
-   80b1   22            		DEC SP
-   80b2   9e            		GHI BCNTR              ; type d'enregistrement dernière ligne 
-   80b3   32 31         		BZ GETLINE             ; REC_DATA = 0  
+   80ae   11            		INC TPTR 
+   80af   f8 00         		LDI 0  
+   80b1   51            		STR TPTR
+   80b2   a1            		PLO TPTR
+   80b3   79            		MARK 
+   80b4   d6            		SEP PC_PUTS 
+   80b5   22            		DEC SP
+   80b6   9e            		GHI BCNTR              ; type d'enregistrement dernière ligne 
+   80b7   32 31         		BZ GETLINE             ; REC_DATA = 0  
                   EOF                            ; REC_EOF = 1
-   80b5   f8 82         		LDI HIGH EOF_MSG 
-   80b7   b1            		PHI STPTR 
-   80b8   f8 27         		LDI LOW EOF_MSG 
-   80ba   a1            		PLO STPTR 
-   80bb   79            		MARK 
-   80bc   d6            		SEP PC_PUTS 
-   80bd   22            		DEC SP 
-   80be   30 28         		BR NEXTFILE
+   80b9   f8 82         		LDI HIGH EOF_MSG 
+   80bb   b1            		PHI STPTR 
+   80bc   f8 27         		LDI LOW EOF_MSG 
+   80be   a1            		PLO STPTR 
+   80bf   79            		MARK 
+   80c0   d6            		SEP PC_PUTS 
+   80c1   22            		DEC SP 
+   80c2   30 28         		BR NEXTFILE
                   PROG_ERR 
-   80c0   f8 04         		LDI ERR_EEP 
-   80c2   30 ce         		BR ERROR 
+   80c4   f8 04         		LDI ERR_EEP 
+   80c6   30 d2         		BR ERROR 
                   BAD_FORMAT 
-   80c4   f8 01         		LDI ERR_FRMT 
-   80c6   30 ce         		BR ERROR 
+   80c8   f8 01         		LDI ERR_FRMT 
+   80ca   30 d2         		BR ERROR 
                   BAD_CSUM
-   80c8   f8 02         		LDI ERR_CSUM
-   80ca   30 ce         		BR ERROR 
+   80cc   f8 02         		LDI ERR_CSUM
+   80ce   30 d2         		BR ERROR 
                   NOT_SUPPORTED
-   80cc   f8 03         		LDI ERR_NSUP
+   80d0   f8 03         		LDI ERR_NSUP
                   ERROR
-   80ce   73            		STXD  
-   80cf   f8 82         		LDI HIGH ERR_MSG 
-   80d1   b1            		PHI STPTR 
-   80d2   f8 1f         		LDI LOW ERR_MSG 
-   80d4   a1            		PLO STPTR 
-   80d5   79            		MARK
-   80d6   d6            		SEP PC_PUTS 
-   80d7   f0            		LDX   
-   80d8   d8            		SEP PC_PRHEX
-   80d9   f8 0d         		LDI CR                 
-   80db   d7            		SEP PC_ECHO
+   80d2   73            		STXD  
+   80d3   f8 82         		LDI HIGH ERR_MSG 
+   80d5   b1            		PHI STPTR 
+   80d6   f8 1f         		LDI LOW ERR_MSG 
+   80d8   a1            		PLO STPTR 
+   80d9   79            		MARK
+   80da   d6            		SEP PC_PUTS 
+   80db   f0            		LDX   
+   80dc   d8            		SEP PC_PRHEX
+   80dd   f8 0d         		LDI CR                 
+   80df   d7            		SEP PC_ECHO
                   ER01		  
-   80dc   3f dc         		BN4 ER01 
+   80e0   3f e0         		BN4 ER01 
                   ER02
-   80de   37 de         		B4  ER02
-   80e0   30 00         		BR INIT 
+   80e2   37 e2         		B4  ER02
+   80e4   30 00         		BR INIT 
                         		
                         ;---------------------------
                         ; touche ESC 
                         ; retourne à Termite
                         ;---------------------------		
                   EXIT
-   80e2   f8 80         		LDI HIGH EXIT01
-   80e4   b0            		PHI TMP 
-   80e5   f8 e9         		LDI LOW EXIT01 
-   80e7   a0            		PLO TMP 
-   80e8   d0            		SEP TMP 
+   80e6   f8 80         		LDI HIGH EXIT01
+   80e8   b0            		PHI TMP 
+   80e9   f8 ed         		LDI LOW EXIT01 
+   80eb   a0            		PLO TMP 
+   80ec   d0            		SEP TMP 
                   EXIT01
-   80e9   f8 1e         	    LDI 1Eh 
-   80eb   b3            	    PHI PC_MAIN 
-   80ec   f8 00         	    LDI 0 
-   80ee   a3            		PLO PC_MAIN 
-   80ef   d3            		SEP PC_MAIN
+   80ed   f8 1e         	    LDI 1Eh 
+   80ef   b3            	    PHI PC_MAIN 
+   80f0   f8 00         	    LDI 0 
+   80f2   a3            		PLO PC_MAIN 
+   80f3   d3            		SEP PC_MAIN
                         
                         ;------------------------------
                         ; SEGMENT SOUS-ROUTINES 
@@ -368,7 +372,7 @@
    8124   ff 07         		SMI 7 
    8126   30 14         		BR A2H_EXIT 
                   BAD_CHAR 
-   8128   f8 c4         		LDI LOW BAD_FORMAT 
+   8128   f8 c8         		LDI LOW BAD_FORMAT 
    812a   a3            		PLO PC_MAIN 
    812b   d3            		SEP PC_MAIN 
                         
@@ -587,25 +591,25 @@
                   		BLK  32				    ; tampon des octets à programmer 
                         
                   		END
-8114  A2H_EXIT      8115  ASC2HEX       8128  BAD_CHAR      80c8  BAD_CSUM  
-80c4  BAD_FORMAT    000e  BCNTR         819b  BIT_DLY       818d  BIT_LOOP  
+8114  A2H_EXIT      8115  ASC2HEX       8128  BAD_CHAR      80cc  BAD_CSUM  
+80c8  BAD_FORMAT    000e  BCNTR         819b  BIT_DLY       818d  BIT_LOOP  
 815f  BLOOP         8240  BYTE_BUFFER    8198  B_DLY         0018  CAN       
 8156  CIN           8157  CIN01         8155  CIN_EXIT      003a  COL       
 8185  COUT          8183  COUT_EXIT     000d  CR            8069  DATALN    
 000d  DBUFFER       000f  DCNTR         0004  DISPLAY       806b  DLN       
 8162  DLY00         816e  DLY02         817e  ECHO          817d  ECHO_EXIT 
-80a6  ECHO_LN       8077  EEPROM        fe00  EEWAIT_ADR    809b  EE_CHECK  
-808c  EE_DLY        80b5  EOF           8227  EOF_MSG       8072  EOL       
-80dc  ER01          80de  ER02          80ce  ERROR         0002  ERR_CSUM  
+80aa  ECHO_LN       8077  EEPROM        fe00  EEWAIT_ADR    809f  EE_CHECK  
+808e  EE_DLY        80b9  EOF           8227  EOF_MSG       8072  EOL       
+80e0  ER01          80e2  ER02          80d2  ERROR         0002  ERR_CSUM  
 0004  ERR_EEP       0001  ERR_FRMT      821f  ERR_MSG       0000  ERR_NONE  
-0003  ERR_NSUP      001b  ESC           80e2  EXIT          80e9  EXIT01    
+0003  ERR_NSUP      001b  ESC           80e6  EXIT          80ed  EXIT01    
 8031  GETLINE       8000  INIT          000b  LDADR         000a  LF        
-807e  MOV_LOOP      8100  NBYTE_EXIT    803a  NEXTCHAR      8028  NEXTFILE  
-80cc  NOT_SUPPORTED    8195  NUL           8101  NXTBYTE       8048  PARSE     
+8080  MOV_LOOP      8100  NBYTE_EXIT    803a  NEXTCHAR      8028  NEXTFILE  
+80d0  NOT_SUPPORTED    8195  NUL           8101  NXTBYTE       8048  PARSE     
 000a  PC_ASC2HEX    0004  PC_CIN        0005  PC_COUT       0007  PC_ECHO   
 0003  PC_MAIN       0009  PC_NXTBYTE    0008  PC_PRHEX      0006  PC_PUTS   
 813d  PRH01         814f  PRH02         812d  PRHEX         812c  PRHEX_EXIT
-80c0  PROG_ERR      8200  PROMPT        81b1  PUTS          81af  PUTS_EXIT 
+80c4  PROG_ERR      8200  PROMPT        81b1  PUTS          81af  PUTS_EXIT 
 8218  READY         0000  REC_DATA      0001  REC_EOF       0005  REC_SLADR 
 0003  REC_START     0002  REC_XADR      0004  REC_XLADR     8176  SLOOP     
 0002  SP            ffff  STKTOP        8173  STOP          0001  STPTR     
