@@ -1,0 +1,614 @@
+                        ;--------------------------------------
+                        ; self_eeprog est presque identique 
+                        ; hex_loader excepter qu'il est 
+                        ; conçu pour fonctionner entièrement 
+                        ; dans la mémoire RAM dans le but 
+                        ; de permettre au elf+ de programmer 
+                        ; sa propre EEPROM sans avoir à la 
+                        ; sortir de son embase pour la 
+                        ; programmer sur un programmeur d'EEPROM 
+                        ;
+                        ; Pour atteindre cet objectif, toutes
+                        ; les sous-routines utilisées par 
+                        ; hex_loader qui faisait partie 
+                        ; de termite sont copiées dans 
+                        ; le programme self_eeprog 
+                        ; Utilisation:
+                        ;   1) utiliser hex_loader pour charger 
+                        ;      self_eeprog en RAM 
+                        ;   2) mettre la switch MP à OFF 
+                        ;   3) lancer self_eeprog à partir 
+                        ;      de termite 
+                        ;   4) utiser GTKTerm pour envoyer 
+                        ;      le fichier hex générer par 
+                        ;      a18   
+                        ;   5) Si tout se passe bien 
+                        ;      il ne devrait pas y avoir de 
+                        ;      message d'erreur 
+                        ;   NOTE: l'adresse de base du programme
+                        ;         à charger en EEPROM doit-être 
+                        ;         alignée sur 32 octets, 
+                        ;         i.e. les bits 0..4 sont à 0   
+                        ;-------------------------------------
+                        
+                        			CPU 1802
+                        
+                        ;----------------
+                        ; constantes
+                        ;----------------
+                        
+                  DISPLAY		EQU 4
+                        			
+                        ; caractères ASCII 
+                        ; caractères ASCII 
+                  LF          EQU 0AH   ; line feed 
+                  CR      	EQU 0DH    ; carriage return 
+                  CAN			EQU 18H    ; cancel 
+                  ESC         EQU 1BH
+                  COL     	EQU 3AH    ; ':'
+                        
+                  TMP     	EQU 0       ; R0 usage temporaire 
+                  STPTR     	EQU 1        ; pointeur de chaîne
+                  SP      	EQU 2       ; pointeur de pile 
+                  PC_MAIN 	EQU 3       ; PC termite 
+                  PC_CIN  	EQU 4       ; PC routine CIN 
+                  PC_COUT 	EQU 5       ; PC routine COUT 
+                  PC_PUTS 	EQU 6       ; PC routine PUTS 
+                  PC_ECHO 	EQU 7       ; PC routine ECHO 
+                  PC_PRHEX 	EQU 8       ; PC routine PRHEX 
+                  PC_NXTBYTE  EQU 9       ; PC de la routine NXTBYTE
+                  PC_ASC2HEX  EQU 0AH     ; PC de la routine ASC2HEX 
+                  LDADR  	    EQU 0BH     ; adresse début EEPROM, alignée modulo(32)==0   
+                  DBUFFER     EQU 0DH     ; pointeur pour DATA_BUFFER 
+                  BCNTR   	EQU 0EH     ; compteur de bits pour CIN et COUT 
+                  DCNTR   	EQU 0FH     ; compte pour délais et autre 
+                  TPTR    	EQU 1       ; pointeur des transactions terminal 
+                  STKTOP      EQU 0FFFFH  ; stack empty address, réserve  16 octets 
+                  TIB     	EQU 0FF00H  ; tampon de réception des commandes, réserve 128 octets 
+                  EEWAIT_ADR  EQU 0FE00H  ; routine copiée sous le TIB  
+                        
+                        ; types d'enregistrement
+                        ; seul les type 0 et 1 sont supporté par ce programme
+                  REC_DATA   EQU 0       ; ligne de data 
+                  REC_EOF    EQU 1       ; fin de fichier
+                  REC_XADR   EQU 2       ; adresse segment étendu 
+                  REC_START  EQU 3       ; adresse début de segment étendu 
+                  REC_XLADR  EQU 4       ; adresse linéaire étendue
+                  REC_SLADR  EQU 5       ; début adresse linéaire 
+                        
+                        ; error code 
+                  ERR_NONE    EQU 0       ; pas d'erreur 
+                  ERR_FRMT    EQU 1       ; format de la ligne incorrect
+                  ERR_CSUM    EQU 2       ; check sum erronée
+                  ERR_NSUP    EQU 3       ; type d'enregistrement non supportée. 
+                  ERR_EEP     EQU 4       ; programmation EEPROM a échouée.
+                        		
+                  		ORG  8000H      ; adresse de base de la RAM du elf+ 0x8000...0xFFFF
+                        
+                  INIT 
+   8000   7b            		SEQ                     ; Q doit-être à 1 lorsqu'utilisé 
+                        								; pour La communication sérielle
+   8001   f8 81         	    LDI HIGH COUT           ; initialisation des PC de sous-routines 
+   8003   b4            	    PHI PC_CIN		        ; PC de CIN 
+   8004   b5            	    PHI PC_COUT		        ; PC de COUT 
+   8005   b6            	    PHI PC_PUTS		        ; PC de PUTS 
+   8006   b7            	    PHI PC_ECHO		        ; PC de ECHO 
+   8007   b8            	    PHI PC_PRHEX     	    ; PC de PRHEX
+   8008   b9            	    PHI PC_NXTBYTE          ; PC de NXTBYTE 
+   8009   ba            	    PHI PC_ASC2HEX          ; PC de ASC2HEX 
+   800a   f8 56         	    LDI  LOW CIN      	    
+   800c   a4            	    PLO  PC_CIN   	        
+   800d   f8 85         	    LDI  LOW COUT     	
+   800f   a5            	    PLO  PC_COUT  	
+   8010   f8 b1         	    LDI  LOW PUTS   	
+   8012   a6            	    PLO  PC_PUTS  	
+   8013   f8 7e         	    LDI  LOW ECHO 
+   8015   a7            	    PLO  PC_ECHO 
+   8016   f8 2d         	    LDI  LOW PRHEX 
+   8018   a8            	    PLO  PC_PRHEX
+   8019   f8 01         		LDI  LOW NXTBYTE 
+   801b   a9            		PLO  PC_NXTBYTE
+   801c   f8 15         		LDI  LOW ASC2HEX 
+   801e   aa            		PLO  PC_ASC2HEX
+                        
+                  VERSION
+   801f   f8 82         		LDI HIGH PROMPT 
+   8021   b1            		PHI STPTR 
+   8022   f8 00         		LDI LOW PROMPT 
+   8024   a1            		PLO STPTR 
+   8025   79            		MARK 
+   8026   d6            		SEP PC_PUTS 
+   8027   22            		DEC SP  
+                        		
+                  NEXTFILE
+   8028   f8 82         		LDI HIGH READY 
+   802a   b1            		PHI STPTR 
+   802b   f8 18         		LDI LOW READY 
+   802d   a1            		PLO STPTR 
+   802e   79            		MARK 
+   802f   d6            		SEP PC_PUTS 
+   8030   22            		DEC SP 
+                  GETLINE							; reçoit tous les caractères jusqu'à LF
+   8031   f8 ff         		LDI HIGH TIB            ; dans le tampon TIB 
+   8033   b1            		PHI TPTR 
+   8034   f8 00         		LDI LOW TIB 
+   8036   a1            		PLO TPTR
+   8037   f8 23         		LDI '#'
+   8039   d7            		SEP PC_ECHO 
+                  NEXTCHAR 		
+   803a   79            		MARK 
+   803b   d4            		SEP PC_CIN 
+   803c   22            		DEC SP 
+   803d   51            		STR TPTR
+   803e   fb 1b         		XRI ESC
+   8040   32 e2         		BZ  EXIT
+   8042   01            		LDN TPTR
+   8043   11            		INC TPTR 
+   8044   fb 0a         		XRI LF 
+   8046   3a 3a         		BNZ NEXTCHAR 
+                  PARSE                           ; analyse de la ligne
+   8048   f8 82         		LDI HIGH BYTE_BUFFER    ; initialiase le pointeur DBUFFER 
+   804a   bd            		PHI DBUFFER 
+   804b   f8 40         		LDI LOW BYTE_BUFFER 
+   804d   ad            		PLO DBUFFER 
+   804e   f8 00         		LDI LOW TIB             ; initialise le pointeur TIB 
+   8050   a1            		PLO TPTR 
+   8051   01            		LDN TPTR 
+   8052   fb 3a         		XRI COL					; chaque ligne débute par ':' 
+   8054   3a c4         		BNZ BAD_FORMAT          ; sinon mauvais format
+   8056   f8 00         		LDI 0 
+   8058   73            		STXD                    ; initiale la somme de contrôle sur la pile
+   8059   d9            		SEP PC_NXTBYTE          ; nombre d'octets de données
+   805a   ae            		PLO BCNTR               ; sur cette ligne, maximum 32  
+   805b   d9            		SEP PC_NXTBYTE          ; partie haute de l'adresse 
+   805c   bb            		PHI LDADR 
+   805d   d9            		SEP PC_NXTBYTE          ; partie basse de l'adresse  
+   805e   ab            		PLO LDADR 
+   805f   d9            		SEP PC_NXTBYTE          ; type d'enregistrement 
+   8060   be            		PHI BCNTR               ; utilisé dand ECHO_LN 
+   8061   32 69         		BZ  DATALN 
+   8063   fb 01         		XRI REC_EOF 
+   8065   32 b5         		BZ  EOF   
+   8067   30 cc         		BR NOT_SUPPORTED        ; type d'enregistrement non supporté  
+                  DATALN                          ; ligne de data   
+   8069   8e            		GLO BCNTR 
+   806a   af            		PLO DCNTR 
+                  DLN
+   806b   d9                    SEP PC_NXTBYTE 			
+   806c   5d            		STR DBUFFER  
+   806d   1d            		INC DBUFFER  
+   806e   2f            		DEC DCNTR 
+   806f   8f            		GLO DCNTR 
+   8070   3a 6b         		BNZ DLN             ; fin de ligne marquée par caractère LF 
+                        
+                        ;-------------------------------
+                        ; toute la ligne a été reçue.
+                        ; vérification de la somme 
+                        ; de contrôle. Doit-être 
+                        ; à zéro 
+                        ;------------------------------
+                  EOL 
+   8072   d9            		SEP  PC_NXTBYTE 
+   8073   12            		INC  SP
+   8074   02            		LDN  SP 
+   8075   3a c8         		BNZ  BAD_CSUM
+                        
+                        ;-----------------------------		
+                        ; Programmation de l'EEPROM 
+                        ; l'adresse doit-être alignée 
+                        ; sur modulo(32)==0 
+                        ; BCNTR maximum 32 
+                        ; délais de programmation 
+                        ; maximum 10msec pour AT28C64B
+                        ;------------------------------
+                  EEPROM                          ; transfert DATA_BUFFER dans l'EEPROM 
+   8077   f8 40                 LDI LOW BYTE_BUFFER 
+   8079   ad                    PLO DBUFFER 
+   807a   8e                    GLO BCNTR
+   807b   af                    PLO DCNTR
+   807c   8b                    GLO LDADR 
+   807d   73                    STXD  
+                  MOV_LOOP
+   807e   0d            		LDN  DBUFFER 
+   807f   5b            		STR  LDADR 
+   8080   1d            		INC  DBUFFER 
+   8081   1b            		INC  LDADR 
+   8082   2f            		DEC  DCNTR
+   8083   8f            		GLO  DCNTR 
+   8084   3a 7e         		BNZ  MOV_LOOP 
+   8086   f8 01         		LDI  1					; délais=10msec -> .01/2e-6/12=416
+   8088   bf            		PHI  DCNTR 
+   8089   f8 a1         		LDI  0A1H 
+   808b   af            		PLO  DCNTR 
+                  EE_DLY							; boucle de délais 12T
+   808c   2f            		DEC DCNTR 
+   808d   8f            		GLO DCNTR 
+   808e   52            		STR SP  
+   808f   9f            		GHI DCNTR 
+   8090   f1            		OR 
+   8091   3a 8c         		BNZ EE_DLY 
+                        ; vérifie si l'opération a réussie
+   8093   f8 40         		LDI LOW BYTE_BUFFER 
+   8095   ad            		PLO DBUFFER 
+   8096   12            		INC SP  
+   8097   02            		LDN SP  
+   8098   ab            		PLO LDADR 
+   8099   8e            		GLO BCNTR 
+   809a   af            		PLO DCNTR 
+                  EE_CHECK						
+   809b   0b            		LDN LDADR 
+   809c   1b            		INC LDADR 
+   809d   52            		STR SP  
+   809e   0d            		LDN DBUFFER 
+   809f   1d            		INC DBUFFER 
+   80a0   f3            		XOR 
+   80a1   3a c0         		BNZ PROG_ERR 
+   80a3   2f            		DEC DCNTR 
+   80a4   3a 9b         		BNZ EE_CHECK 
+                  ECHO_LN							; écho la ligne reçue 
+   80a6   11            		INC TPTR 
+   80a7   f8 0d         		LDI CR   
+   80a9   51            		STR TPTR
+   80aa   11            		INC TPTR 
+   80ab   f8 00         		LDI 0  
+   80ad   51            		STR TPTR
+   80ae   a1            		PLO TPTR
+   80af   79            		MARK 
+   80b0   d6            		SEP PC_PUTS 
+   80b1   22            		DEC SP
+   80b2   9e            		GHI BCNTR              ; type d'enregistrement dernière ligne 
+   80b3   32 31         		BZ GETLINE             ; REC_DATA = 0  
+                  EOF                            ; REC_EOF = 1
+   80b5   f8 82         		LDI HIGH EOF_MSG 
+   80b7   b1            		PHI STPTR 
+   80b8   f8 27         		LDI LOW EOF_MSG 
+   80ba   a1            		PLO STPTR 
+   80bb   79            		MARK 
+   80bc   d6            		SEP PC_PUTS 
+   80bd   22            		DEC SP 
+   80be   30 28         		BR NEXTFILE
+                  PROG_ERR 
+   80c0   f8 04         		LDI ERR_EEP 
+   80c2   30 ce         		BR ERROR 
+                  BAD_FORMAT 
+   80c4   f8 01         		LDI ERR_FRMT 
+   80c6   30 ce         		BR ERROR 
+                  BAD_CSUM
+   80c8   f8 02         		LDI ERR_CSUM
+   80ca   30 ce         		BR ERROR 
+                  NOT_SUPPORTED
+   80cc   f8 03         		LDI ERR_NSUP
+                  ERROR
+   80ce   73            		STXD  
+   80cf   f8 82         		LDI HIGH ERR_MSG 
+   80d1   b1            		PHI STPTR 
+   80d2   f8 1f         		LDI LOW ERR_MSG 
+   80d4   a1            		PLO STPTR 
+   80d5   79            		MARK
+   80d6   d6            		SEP PC_PUTS 
+   80d7   f0            		LDX   
+   80d8   d8            		SEP PC_PRHEX
+   80d9   f8 0d         		LDI CR                 
+   80db   d7            		SEP PC_ECHO
+                  ER01		  
+   80dc   3f dc         		BN4 ER01 
+                  ER02
+   80de   37 de         		B4  ER02
+   80e0   30 00         		BR INIT 
+                        		
+                        ;---------------------------
+                        ; touche ESC 
+                        ; retourne à Termite
+                        ;---------------------------		
+                  EXIT
+   80e2   f8 80         		LDI HIGH EXIT01
+   80e4   b0            		PHI TMP 
+   80e5   f8 e9         		LDI LOW EXIT01 
+   80e7   a0            		PLO TMP 
+   80e8   d0            		SEP TMP 
+                  EXIT01
+   80e9   f8 1e         	    LDI 1Eh 
+   80eb   b3            	    PHI PC_MAIN 
+   80ec   f8 00         	    LDI 0 
+   80ee   a3            		PLO PC_MAIN 
+   80ef   d3            		SEP PC_MAIN
+                        
+                        ;------------------------------
+                        ; SEGMENT SOUS-ROUTINES 
+                        ;------------------------------
+                  		ORG 8100H 
+                        
+                        ;--------------------------------
+                        ; convertie la valeur suivante 
+                        ; sur la ligne 
+                        ; attend 2 caractères [0-9A-Z]
+                        ; sortie:
+                        ;    D 
+                        ;-------------------------------
+                  NBYTE_EXIT
+   8100   d3            		SEP PC_MAIN 
+                  NXTBYTE                         
+   8101   11            		INC TPTR 
+   8102   01            		LDN TPTR 
+   8103   da            		SEP PC_ASC2HEX
+   8104   fe            		SHL              		; 16*n 
+   8105   fe            		SHL 
+   8106   fe            		SHL 
+   8107   fe            		SHL 
+   8108   52            		STR SP 
+   8109   11            		INC TPTR 
+   810a   01            		LDN TPTR
+   810b   da            		SEP PC_ASC2HEX   
+   810c   f4            		ADD 					; byte=D+D+M(SP)
+   810d   b0            		PHI TMP                 ; copie de sauvegarde 
+   810e   12            		INC SP 
+   810f   f4            		ADD                     ; somme de contrôle 
+   8110   73            		STXD                 ;
+   8111   90            		GHI TMP                 ; récupère BYTE 
+   8112   30 00         		BR NBYTE_EXIT 
+                        		
+                        ;----------------------------------
+                        ; conversion caractère ascii 
+                        ; en valeur hexadécimale 
+                        ; sortie:
+                        ;    D 
+                        ;----------------------------------
+                  A2H_EXIT
+   8114   d9            		SEP PC_NXTBYTE
+                  ASC2HEX
+   8115   ff 30         		SMI '0' 
+   8117   3b 28         		BNF  BAD_CHAR 
+   8119   a0            		PLO TMP 
+   811a   ff 17         		SMI 17H       
+   811c   33 28         		BDF  BAD_CHAR
+   811e   80            		GLO TMP 
+   811f   ff 0a         		SMI 10 
+   8121   80            		GLO TMP 
+   8122   3b 14         		BNF A2H_EXIT  
+   8124   ff 07         		SMI 7 
+   8126   30 14         		BR A2H_EXIT 
+                  BAD_CHAR 
+   8128   f8 c4         		LDI LOW BAD_FORMAT 
+   812a   a3            		PLO PC_MAIN 
+   812b   d3            		SEP PC_MAIN 
+                        
+                        ;---------------------------------------
+                        ; PRHEX 
+                        ; imprime un octetet en hexadécimal 
+                        ; paramètre:
+                        ;    D
+                        ; sortie:
+                        ;    TOP  digit fort 
+                        ;    NEXT digit faible 
+                        ;--------------------------------------- 
+                  PRHEX_EXIT
+   812c   d3            			SEP PC_MAIN 
+                  PRHEX 
+   812d   a0            			PLO TMP 
+   812e   f6            			SHR         ; D/16
+   812f   f6            			SHR 
+   8130   f6            			SHR 
+   8131   f6            			SHR 
+   8132   fc 30         			ADI '0'  
+   8134   52            			STR  SP 
+   8135   ff 3a         			SMI  COL
+   8137   3b 3d         			BNF   PRH01 
+   8139   f8 07         			LDI  7 
+   813b   f4            			ADD
+   813c   52            			STR SP  
+                  PRH01
+   813d   f0            			LDX 
+   813e   79            			MARK 
+   813f   d5            			SEP PC_COUT 
+   8140   22            			DEC SP 
+   8141   80            			GLO TMP 
+   8142   fa 0f         			ANI 0FH 
+   8144   fc 30         			ADI '0' 
+   8146   52            			STR SP 
+   8147   ff 3a         			SMI COL
+   8149   3b 4f         			BNF PRH02 
+   814b   f8 07         			LDI 7 
+   814d   f4            			ADD 
+   814e   52            			STR SP 
+                  PRH02		
+   814f   f0            			LDX 
+   8150   79            			MARK 
+   8151   d5            			SEP  PC_COUT 
+   8152   22            			DEC  SP 
+   8153   30 2c         			BR   PRHEX_EXIT
+                        			
+                        			
+                        ;--------------------------------------
+                        ; CIN 
+                        ; reçoit un caractère du terminal 
+                        ; PC=R4
+                        ; paramètre:
+                        ;   caractère reçu retourné dans D
+                        ;--------------------------------------
+                  CIN_EXIT
+   8155   71                          DIS            ; retour au programme principal  
+                  CIN
+   8156   e2                          SEX SP         ; X = stack pointer
+                  CIN01               
+   8157   3d 57                       BN2 CIN01        ; attend le START bit  
+   8159   f8 09                       LDI 09         ; initialise le compteur de bits  
+   815b   ae                          PLO BCNTR      ; RE.0 décompte les bits reçus
+   815c   f8 00                       LDI 00         ; initialise caractère reçu.
+   815e   52                          STR SP         ; TOP = caractère  
+                  BLOOP                       ; bit loop 
+   815f   f8 05                       LDI 5          ; NN=(52-22)/6 
+   8161   af                          PLO DCNTR      ; RF compteur de délais 
+                  DLY00                       ; boucle délais de bit
+   8162   2f                          DEC DCNTR 
+   8163   8f                          GLO DCNTR
+   8164   3a 62                       BNZ DLY00   
+   8166   f0                          LDX            ; D=C
+   8167   f6                          SHR            ; décale C à droite 
+   8168   35 6e                       B2  DLY02      ; si ~EF2=1 va à DLY02, bit 7 reste à 0  
+   816a   f9 80                       ORI 80H       ; met bit 7 à 1  
+   816c   30 6e                       BR  DLY02      ; ajustement pour délais
+                  DLY02
+   816e   52                          STR SP         ; sauvegarde C dans RF.1
+   816f   2e                          DEC BCNTR  
+   8170   8e                          GLO BCNTR      ; si non nul  
+   8171   3a 5f                       BNZ BLOOP      ;reçoit bit suivant
+                  STOP                        ; attend stop bit 
+   8173   f8 05                       LDI 05 
+   8175   af                          PLO DCNTR      ; délais STOP bit  
+                  SLOOP      
+   8176   2f                          DEC DCNTR      ; décrémente RF 
+   8177   8f                          GLO DCNTR       ; si non nul 
+   8178   3a 76                       BNZ SLOOP      ; boucle 
+   817a   72            	          LDXA           ; D=caractère,  incrémente SP 
+   817b   30 55         	          BR CIN_EXIT    ; 
+                        
+                        
+                        ;-----------------------------------
+                        ; ECHO 
+                        ; PC=R7
+                        ; paramètre: 
+                        ;    D     caractère à envoyer
+                        ;------------------------------------
+                  ECHO_EXIT  
+   817d   d3            			  SEP PC_MAIN 
+                  ECHO
+   817e   79            			  MARK
+   817f   d5            			  SEP  PC_COUT 
+   8180   22            			  DEC  SP 
+   8181   30 7d         			  BR   ECHO_EXIT 
+                        			 
+                        ;-------------------------------
+                        ; COUT 
+                        ; PC=R5 
+                        ; transmet un caractère au 
+                        ; terminal. 
+                        ; paramètre:
+                        ;   caractère à envoyer dans  
+                        ;   D 
+                        ;--------------------------------
+                  COUT_EXIT		
+   8183   12                          INC SP        ; incrémente stack pointer
+   8184   71                          DIS           ; sortie de sous-routine  
+                  COUT  					    ; 
+                                                    ; Envoie d'un caractère ASCII sur Q 
+                        							; RE.1 contient le caractère à envoyer.
+                        							; RE.0 compteur de bits 
+   8185   e2                          SEX SP        ; X= stack pointer
+   8186   52                          STR SP        ; TOP = caractère à envoyer
+   8187   f8 09                       LDI 9         ; bits count incluant start bit 
+   8189   ae                          PLO BCNTR     ; dans RE.0
+   818a   f0                          LDX           ; D=caractère
+   818b   fe                          SHL           ; shift left 1 bit
+   818c   52                          STR SP       
+                  BIT_LOOP
+   818d   f0                          LDX           ; D=caractère 
+   818e   76                          SHRC          ; bit 0 dans DF, DF dans bit 7  
+   818f   52                          STR SP        ; RE.1=C>>1
+   8190   3b 95                       BNF NUL       ; bit à zéro 
+   8192   7b                          SEQ           ; bit==1
+   8193   30 98                       BR B_DLY  
+                  NUL                        ; bit==0
+   8195   7a                          REQ
+   8196   30 98                       BR B_DLY      ; burn 2 more T 
+                  B_DLY 
+   8198   f8 05                       LDI 5         ; N=(52-22)/6 
+   819a   af                          PLO DCNTR     ; 
+                  BIT_DLY                    ; boucle durée de bit 
+   819b   2f                          DEC DCNTR        
+   819c   8f                          GLO DCNTR
+   819d   3a 9b                       BNZ BIT_DLY 
+   819f   2e                          DEC BCNTR     ; décrément le compteur de bits 
+   81a0   8e                          GLO BCNTR     ; RE.1=D
+   81a1   3a 8d                       BNZ BIT_LOOP  ; pas terminé l'envoie 
+   81a3   8e                          GLO BCNTR     ; remplissage pour ajouter 
+   81a4   8e                          GLO BCNTR     ; 4T de délais supplémentaire
+   81a5   f8 05                       LDI 5         ; délais N=(52-22)/6 
+   81a7   af                          PLO DCNTR     ; sont pour le timing 
+   81a8   7b                          SEQ           ;  STOP bit
+                  STP_DLY                    ; délais du stop BIT 
+   81a9   2f            			  DEC DCNTR
+   81aa   8f            			  GLO DCNTR
+   81ab   3a a9         			  BNZ STP_DLY  	
+   81ad   30 83                       BR COUT_EXIT  ; terminé.  
+                        
+                        ;-------------------------------------
+                        ; PUTS
+                        ; PC=R6 
+                        ; envoie une chaîne de 
+                        ; caractères au terminal
+                        ; paramètre:
+                        ;    R1 adresse de la chaîne 
+                        ;-------------------------------------
+                  PUTS_EXIT  
+   81af   12            			  INC SP        ; incrémente stack pointer 
+   81b0   71                          DIS           ; retouren à l'appellant 
+                  PUTS 
+   81b1   e2                          SEX SP        ; X=stack pointer 
+   81b2   41            			  LDA  STPTR      ; D=M(R1), R1=R1+1
+   81b3   32 af         			  BZ PUTS_EXIT  ; si D nul exit
+   81b5   79                          MARK          ; T=X,P M(R2)=X,P R2-1 
+   81b6   d5                          SEP PC_COUT   ; PC=R6
+   81b7   22            			  DEC SP        ; réajuste R2 
+   81b8   30 b1                       BR  PUTS      ; boucle pour le prochain carractère.
+                        		
+                        ;-----------------------
+                        ;  SEGMENT CONSTANT DATA
+                        ;-----------------------
+                  		ORG 8200H 
+                        
+                  PROMPT
+   8200   1b 63         		BYTE 1BH,'c'
+   8202   45 4c 46 20   		TEXT "ELF SELF EEPROG V1.0"
+   8206   53 45 4c 46   
+   820a   20 45 45 50   
+   820e   52 4f 47 20   
+   8212   56 31 2e 30   
+   8216   0d 00         		BYTE CR,00 
+                  READY 		  
+   8218   52 45 41 44   		TEXT "READY" 
+   821c   59            
+   821d   0d 00         		BYTE CR,0
+                  ERR_MSG
+   821f   0d            	   BYTE CR 
+   8220   45 52 52 4f   	   TEXT "ERROR " 
+   8224   52 20         
+   8226   00            	   BYTE 0 
+                  EOF_MSG
+   8227   0d            	   BYTE CR 
+   8228   45 4e 44 20   	   TEXT "END OF FILE"
+   822c   4f 46 20 46   
+   8230   49 4c 45      
+   8233   0d 00         	   BYTE CR,0 
+                        	   
+                        
+                  		ORG 8240H 
+                        		
+                  BYTE_BUFFER 
+                  		BLK  32				    ; tampon des octets à programmer 
+                        
+                  		END
+8114  A2H_EXIT      8115  ASC2HEX       8128  BAD_CHAR      80c8  BAD_CSUM  
+80c4  BAD_FORMAT    000e  BCNTR         819b  BIT_DLY       818d  BIT_LOOP  
+815f  BLOOP         8240  BYTE_BUFFER    8198  B_DLY         0018  CAN       
+8156  CIN           8157  CIN01         8155  CIN_EXIT      003a  COL       
+8185  COUT          8183  COUT_EXIT     000d  CR            8069  DATALN    
+000d  DBUFFER       000f  DCNTR         0004  DISPLAY       806b  DLN       
+8162  DLY00         816e  DLY02         817e  ECHO          817d  ECHO_EXIT 
+80a6  ECHO_LN       8077  EEPROM        fe00  EEWAIT_ADR    809b  EE_CHECK  
+808c  EE_DLY        80b5  EOF           8227  EOF_MSG       8072  EOL       
+80dc  ER01          80de  ER02          80ce  ERROR         0002  ERR_CSUM  
+0004  ERR_EEP       0001  ERR_FRMT      821f  ERR_MSG       0000  ERR_NONE  
+0003  ERR_NSUP      001b  ESC           80e2  EXIT          80e9  EXIT01    
+8031  GETLINE       8000  INIT          000b  LDADR         000a  LF        
+807e  MOV_LOOP      8100  NBYTE_EXIT    803a  NEXTCHAR      8028  NEXTFILE  
+80cc  NOT_SUPPORTED    8195  NUL           8101  NXTBYTE       8048  PARSE     
+000a  PC_ASC2HEX    0004  PC_CIN        0005  PC_COUT       0007  PC_ECHO   
+0003  PC_MAIN       0009  PC_NXTBYTE    0008  PC_PRHEX      0006  PC_PUTS   
+813d  PRH01         814f  PRH02         812d  PRHEX         812c  PRHEX_EXIT
+80c0  PROG_ERR      8200  PROMPT        81b1  PUTS          81af  PUTS_EXIT 
+8218  READY         0000  REC_DATA      0001  REC_EOF       0005  REC_SLADR 
+0003  REC_START     0002  REC_XADR      0004  REC_XLADR     8176  SLOOP     
+0002  SP            ffff  STKTOP        8173  STOP          0001  STPTR     
+81a9  STP_DLY       ff00  TIB           0000  TMP           0001  TPTR      
+801f  VERSION       
+
