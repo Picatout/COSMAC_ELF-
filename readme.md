@@ -21,7 +21,7 @@ Le **elf+**  est différent de l'original au niveau de la mémoire. Alors que l'
 
 ![elf+ mémoire](docs/elf+schematic_memory.png)
 
-![elf+ contrôle](docs/elf+_schematic_control.png)
+![elf+ contrôle](docs/elf+schematic_control.png)
 
 ![elf+ carte d'extention](docs/elf+schematic_xboard.png)
 
