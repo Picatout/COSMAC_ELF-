@@ -424,6 +424,10 @@
     [
       "2977e6cd-1f49-4d47-a2cb-d887af48c58f",
       "xboard"
+    ],
+    [
+      "c6ea65ac-d348-45a7-883e-d67145a0de39",
+      "LCD_DISPLAY"
     ]
   ],
   "text_variables": {}

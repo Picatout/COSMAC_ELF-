@@ -5191,6 +5191,16 @@
 	)
 	(wire
 		(pts
+			(xy 154.94 104.14) (xy 157.48 104.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "23a900b8-3c02-4832-8fda-5b533be94e7d")
+	)
+	(wire
+		(pts
 			(xy 208.28 43.18) (xy 208.28 66.04)
 		)
 		(stroke
@@ -6211,6 +6221,16 @@
 	)
 	(wire
 		(pts
+			(xy 154.94 101.6) (xy 157.48 101.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f7fc9e1e-dbc4-4888-af37-de74d7014fcc")
+	)
+	(wire
+		(pts
 			(xy 127 99.06) (xy 129.54 99.06)
 		)
 		(stroke
@@ -7029,6 +7049,28 @@
 			)
 		)
 	)
+	(global_label "N0"
+		(shape output)
+		(at 157.48 101.6 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left)
+		)
+		(uuid "93e59d60-a607-42f0-b47b-fb4e0075981e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 161.8999 101.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
 	(global_label "SC0"
 		(shape input)
 		(at 156.21 86.36 0)
@@ -7135,6 +7177,28 @@
 					(size 1.27 1.27)
 				)
 				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "N1"
+		(shape output)
+		(at 157.48 104.14 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left)
+		)
+		(uuid "ba35904d-4a0f-4483-bec3-06cd8e89ac5a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 161.8999 104.14 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
 				(hide yes)
 			)
 		)
@@ -11112,6 +11176,48 @@
 			(project "COSMAC_ELF+"
 				(path "/1b7c860d-a047-49c4-b807-015568aa5f88"
 					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 83.82 180.34)
+		(size 20.32 15.24)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "c6ea65ac-d348-45a7-883e-d67145a0de39")
+		(property "Sheetname" "LCD_DISPLAY"
+			(at 83.82 179.6284 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "lcd_display.kicad_sch"
+			(at 83.82 196.1646 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "COSMAC_ELF+"
+				(path "/1b7c860d-a047-49c4-b807-015568aa5f88"
+					(page "5")
 				)
 			)
 		)
