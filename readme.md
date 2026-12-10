@@ -70,3 +70,8 @@ La swtich **MP** doit-être à **OFF** pour que l'opération réussisse.  Attent
 La configuration du port sérielle dans GTKTerm doit-être modifiée. Le délais interligne n'est plus utilisé, il est remplacé par un caractère de contrôle.
 
 ![configuration GTK term](docs/config_GTKterm.png)
+
+### 2026-12-09 
+Un affichage LCD monochrome de 128x64 pixels à été ajouté au circuit. 
+![schématique display](docs/elf+schématique_lcd_display.png)
+![photo](docs/lcd_display.png)
