@@ -17,13 +17,15 @@ Le **elf+**  est différent de l'original au niveau de la mémoire. Alors que l'
 
 ## schématique 
 
-![elf+ cpu](docs/elf+%20schématique-cpu.png)
+![elf+ cpu](docs/elf+schematic_cpu.png)
 
-![elf+ mémoire](docs/elf+%20memory.png)
+![elf+ mémoire](docs/elf+schematic_memory.png)
 
-![elf+ contrôle](docs/elf+%20control.png)
+![elf+ contrôle](docs/elf+_schematic_control.png)
 
-![elf+ carte d'extention](docs/elf+%20xboard.png)
+![elf+ carte d'extention](docs/elf+schematic_xboard.png)
+
+![affichage LCD](docs/elf+schematic_lcd_display.png)
 
 ![prototype](docs/prototype.png)
 
@@ -73,5 +75,5 @@ La configuration du port sérielle dans GTKTerm doit-être modifiée. Le délais
 
 ### 2026-12-09 
 Un affichage LCD monochrome de 128x64 pixels à été ajouté au circuit. 
-![schématique display](docs/elf+schématique_lcd_display.png)
+![schématique display](docs/elf+schematic_lcd_display.png)
 ![photo](docs/lcd_display.png)

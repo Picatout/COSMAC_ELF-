@@ -5824,6 +5824,18 @@
 		(uuid "6c4a2a7d-501a-4456-a645-367c0b2f0515")
 	)
 	(junction
+		(at 156.21 52.07)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "6f2ce05f-2a0a-4fc4-b0f7-9422e65776bf")
+	)
+	(junction
+		(at 171.45 52.07)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "821b4d9e-965c-4eae-b920-e41cf6be6270")
+	)
+	(junction
 		(at 199.39 71.12)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -6023,7 +6035,7 @@
 	)
 	(wire
 		(pts
-			(xy 156.21 58.42) (xy 156.21 59.69)
+			(xy 156.21 49.53) (xy 156.21 52.07)
 		)
 		(stroke
 			(width 0)
@@ -6693,6 +6705,16 @@
 	)
 	(wire
 		(pts
+			(xy 156.21 52.07) (xy 162.56 52.07)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7dae737f-6238-4fa0-acaf-a6c6e2daa3b5")
+	)
+	(wire
+		(pts
 			(xy 115.57 180.34) (xy 111.76 180.34)
 		)
 		(stroke
@@ -6700,6 +6722,16 @@
 			(type default)
 		)
 		(uuid "82421d63-9d66-4414-b32e-18dcfb0d99a9")
+	)
+	(wire
+		(pts
+			(xy 170.18 52.07) (xy 171.45 52.07)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "836bd115-c51d-4a04-b732-f88c907494b2")
 	)
 	(wire
 		(pts
@@ -6850,6 +6882,16 @@
 			(type default)
 		)
 		(uuid "951d71d5-3fe2-44f9-9b21-a9ac69c4faa2")
+	)
+	(wire
+		(pts
+			(xy 156.21 52.07) (xy 156.21 59.69)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "96524165-f465-4b11-923e-89868fb4b84a")
 	)
 	(wire
 		(pts
@@ -8277,7 +8319,7 @@
 	)
 	(global_label "+5V"
 		(shape input)
-		(at 156.21 58.42 90)
+		(at 156.21 49.53 90)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -8287,7 +8329,7 @@
 		)
 		(uuid "a3e7ead8-6f27-4c89-8bfb-ef25a98c1d67")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 156.21 51.5643 90)
+			(at 156.21 42.6743 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10043,7 +10085,7 @@
 			)
 		)
 		(property "Value" "1N4148"
-			(at 168.148 56.134 0)
+			(at 167.386 56.642 0)
 			(effects
 				(font
 					(size 1.016 1.016)
@@ -10706,6 +10748,73 @@
 			(project "COSMAC_ELF+"
 				(path "/1b7c860d-a047-49c4-b807-015568aa5f88/2977e6cd-1f49-4d47-a2cb-d887af48c58f"
 					(reference "#PWR047")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 166.37 52.07 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "9981ecb6-5cde-4f5c-8597-6add855a7637")
+		(property "Reference" "R15"
+			(at 166.37 49.784 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "10K"
+			(at 166.624 51.816 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 166.37 53.848 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 166.37 52.07 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 166.37 52.07 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "2"
+			(uuid "f6af3d53-bfde-4d2a-b150-9503c0cfa671")
+		)
+		(pin "1"
+			(uuid "35895302-fc3a-411d-8f66-fe621026f00c")
+		)
+		(instances
+			(project ""
+				(path "/1b7c860d-a047-49c4-b807-015568aa5f88/2977e6cd-1f49-4d47-a2cb-d887af48c58f"
+					(reference "R15")
 					(unit 1)
 				)
 			)

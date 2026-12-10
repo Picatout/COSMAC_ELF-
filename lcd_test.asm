@@ -75,7 +75,7 @@ DRAW_LOGO
 ; initialize addresse à Y=0, X= 0 
 	   LDI 80H 
 	   SEP PC_CMD 
-	   LDI 80H 
+	   LDI 82H 
 	   SEP PC_CMD 
 ; RA.0 coordonnée Y
 ; RB.0 coordonnée X 
